@@ -1,0 +1,20 @@
+# Configuración personal: se crea sola al abrir el programa
+menu_radial.json
+menu_radial.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Ejecutables generados (PyInstaller)
+build/
+dist/
+*.spec
+
+# Editores y sistema
+.vscode/
+.idea/
+desktop.ini
+Thumbs.db
