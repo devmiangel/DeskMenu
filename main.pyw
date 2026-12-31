@@ -11,6 +11,7 @@ from PySide6.QtCore import QObject, Qt
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from deskmenu import config
+from deskmenu.dialogs import warn
 from deskmenu.editor import Editor
 from deskmenu.hotkey import Hotkey, parse_hotkey
 from deskmenu.tray import Tray
@@ -61,12 +62,12 @@ class DeskMenu(QObject):
             rejected, previous = self.label, self.working_label
             self.change_hotkey(previous)
             config.save({**config.load(), "tecla": previous})
-            QMessageBox.warning(None, "Menú radial",
-                                f"{rejected} ya lo usa otro programa. Se mantiene {previous}.")
+            warn(None, "Menú radial",
+                 f"{rejected} ya lo usa otro programa. Se mantiene {previous}.")
             return
-        QMessageBox.critical(None, "Menú radial",
-                             f"{self.label} ya está en uso, quizá porque el menú ya está abierto.\n"
-                             f"Si no, cambia \"tecla\" en {config.CONFIG.name}.")
+        warn(None, "Menú radial",
+             f"{self.label} ya está en uso, quizá porque el menú ya está abierto.\n"
+             f"Si no, cambia \"tecla\" en {config.CONFIG.name}.", QMessageBox.Critical)
         QApplication.quit()
 
     # ---------- personalización ----------
@@ -75,7 +76,7 @@ class DeskMenu(QObject):
             try:
                 self.editor = Editor(config.load())
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-                QMessageBox.critical(None, "Menú radial", f"Revisa {config.CONFIG.name}:\n{error}")
+                warn(None, "Menú radial", f"Revisa {config.CONFIG.name}:\n{error}", QMessageBox.Critical)
                 return
             self.editor.saved.connect(self.settings_saved)
             self.editor.finished.connect(self.editor_closed)
@@ -103,7 +104,7 @@ def main():
     try:
         menu = DeskMenu()
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        QMessageBox.critical(None, "Menú radial", f"Revisa {config.CONFIG.name}:\n{error}")
+        warn(None, "Menú radial", f"Revisa {config.CONFIG.name}:\n{error}", QMessageBox.Critical)
         return 1
     menu.start()
     return app.exec()

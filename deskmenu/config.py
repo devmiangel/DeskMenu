@@ -12,14 +12,6 @@ DEFAULT = {
     "tecla": "Alt+Q",
     "color": "#3B82C4",
     "secciones": [
-        {"nombre": "Carpetas", "items": [
-            ["Escritorio", "."],
-            ["Descargas", "%USERPROFILE%/Downloads"],
-            ["Usuario", "%USERPROFILE%"]]},
-        {"nombre": "Herramientas", "items": [
-            ["Bloc de notas", "%WINDIR%/System32/notepad.exe"],
-            ["Explorador", "%WINDIR%/explorer.exe"],
-            ["Administrador de tareas", "%WINDIR%/System32/Taskmgr.exe"]]},
         {"nombre": "Internet", "items": [
             ["Google", "https://www.google.com"],
             ["YouTube", "https://www.youtube.com"]]},

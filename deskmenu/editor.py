@@ -1,5 +1,6 @@
 """Ventana para personalizar secciones, elementos, color y atajo."""
 import copy
+import html
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -11,8 +12,9 @@ from PySide6.QtWidgets import (QAbstractItemView, QColorDialog, QComboBox, QDial
                                QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout)
 
 from . import config
+from .dialogs import confirm, warn
 from .hotkey import parse_hotkey
-from .items import desktop, is_url, resolve, shorten
+from .items import desktop, is_network, is_url, resolve, shorten
 
 MAX = 12  # secciones, y elementos por sección, que caben bien en la rueda
 MODIFIERS = ["Alt", "Ctrl", "Shift", "Win", "Ctrl+Alt", "Ctrl+Shift", "Alt+Shift"]
@@ -187,9 +189,9 @@ class Editor(QDialog):
 
     def remove_section(self):
         section = self.sections.currentItem()
-        if self.items.count() and QMessageBox.question(
+        if self.items.count() and not confirm(
                 self, "Eliminar sección",
-                f"¿Eliminar «{section.text()}» del menú? Tus archivos no se borran.") != QMessageBox.Yes:
+                f"¿Eliminar «{section.text()}» del menú? Tus archivos no se borran."):
             return
         self.sections.takeItem(self.sections.row(section))
         self._refresh_buttons()
@@ -197,15 +199,16 @@ class Editor(QDialog):
     # ---------- elementos ----------
     def _show_item(self, name, target):
         path = resolve(target)
-        icon = None if is_url(path) else QFileIconProvider().icon(QFileInfo(path))
-        self.items.add(name, target, icon).setToolTip(path)
+        icon = None if is_url(path) or is_network(path) else QFileIconProvider().icon(QFileInfo(path))
+        self.items.add(name, target, icon).setToolTip(f"<span>{html.escape(path)}</span>")
 
     def add_targets(self, targets):
         free = MAX - self.items.count()
         for target in targets[:free]:
             self._show_item(default_name(target), shorten(target))
         if len(targets) > free:
-            QMessageBox.information(self, "Sección llena", f"Cada sección admite hasta {MAX} elementos.")
+            warn(self, "Sección llena", f"Cada sección admite hasta {MAX} elementos.",
+                 QMessageBox.Information)
         self._refresh_buttons()
 
     def add_file(self):
@@ -228,7 +231,7 @@ class Editor(QDialog):
         if "://" not in address:
             address = "https://" + address
         if not is_url(address) or not urlparse(address).hostname:
-            QMessageBox.warning(self, "Página web", "Esa dirección no es válida.")
+            warn(self, "Página web", "Esa dirección no es válida.")
             return
         self.add_targets([address])
 
@@ -256,20 +259,20 @@ class Editor(QDialog):
     def accept(self):
         settings = self.collect()
         if not any(section["items"] for section in settings["secciones"]):
-            QMessageBox.warning(self, "Menú vacío", "Agrega al menos un elemento antes de guardar.")
+            warn(self, "Menú vacío", "Agrega al menos un elemento antes de guardar.")
             return
         try:
             parse_hotkey(settings["tecla"])
             config.save(settings)
         except (OSError, ValueError) as error:
-            QMessageBox.critical(self, "No se pudo guardar", str(error))
+            warn(self, "No se pudo guardar", str(error), QMessageBox.Critical)
             return
         self.saved.emit(settings)
         super().accept()
 
     def reject(self):
-        if self.collect() != self.original and QMessageBox.question(
-                self, "Cambios sin guardar", "¿Descartar los cambios?") != QMessageBox.Yes:
+        if self.collect() != self.original and not confirm(
+                self, "Cambios sin guardar", "¿Descartar los cambios?"):
             return
         super().reject()
 
@@ -278,4 +281,4 @@ def default_name(target):
     if is_url(target):
         return (urlparse(target).hostname or target).removeprefix("www.")
     path = Path(target)
-    return (path.name if os.path.isdir(resolve(target)) else path.stem) or str(path)
+    return (path.name if not is_network(resolve(target)) and os.path.isdir(resolve(target)) else path.stem) or str(path)

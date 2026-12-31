@@ -34,13 +34,28 @@ def shorten(target):
         return str(Path(target))
 
 
+def is_network(path):
+    """Indica si una ruta ya resuelta apunta a otro equipo (\\\\servidor\\carpeta).
+
+    Solo consultarla puede hacer que Windows envíe credenciales a ese servidor.
+    El propio escritorio se acepta aunque esté en red, como en algunas empresas.
+    """
+    plain = path.replace("/", "\\").lower()
+    base = desktop().replace("/", "\\").rstrip("\\").lower()
+    if plain == base or (plain.startswith(base + "\\") and ".." not in plain.split("\\")):
+        return False
+    return plain.startswith("\\\\")
+
+
 class Item:
     def __init__(self, name, target):
         self.name = name
         self.path = resolve(target)
-        self.exists = is_url(self.path) or os.path.exists(self.path)
+        self.network = is_network(self.path)
+        # Las rutas de red no se consultan hasta que el usuario confirma que quiere abrirlas
+        self.exists = is_url(self.path) or self.network or os.path.exists(self.path)
         self.icon = QIcon()
-        if self.exists and not is_url(self.path):
+        if self.exists and not self.network and not is_url(self.path):
             self.icon = QFileIconProvider().icon(QFileInfo(self.path))
 
     def open(self):

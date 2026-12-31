@@ -3,9 +3,10 @@ import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QCursor, QPainter, QPixmap
-from PySide6.QtWidgets import QMessageBox, QWidget
+from PySide6.QtWidgets import QWidget
 
 from . import config, geometry, screen, stats, view
+from .dialogs import confirm, warn
 from .hotkey import ESCAPE, key_down
 from .items import build_sections
 
@@ -90,10 +91,14 @@ class Wheel(QWidget):
         self.hide_wheel()
         if not item or not item.exists:
             return
+        if item.network and not confirm(None, "Ubicación de red",
+                                        f"«{item.name}» está en otro equipo:\n{item.path}\n\n"
+                                        "Ábrelo solo si confías en ese servidor. ¿Continuar?"):
+            return
         try:
             item.open()
         except OSError as error:
-            QMessageBox.warning(None, "Menú radial", f"No pude abrir {item.name}:\n{error}")
+            warn(None, "Menú radial", f"No pude abrir {item.name}:\n{error}")
 
     # ---------- temporizadores ----------
     def check_keys(self):

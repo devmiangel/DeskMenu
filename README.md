@@ -62,6 +62,13 @@ La configuración se guarda en `menu_radial.json`, que se crea al abrir el progr
 
 Las rutas relativas parten del escritorio. El archivo contiene accesos personales, por eso está en `.gitignore`.
 
+## Seguridad
+
+- **No uses un `menu_radial.json` de alguien en quien no confíes.** El menú abre lo que diga ese archivo, y un nombre conocido puede apuntar a otro programa.
+- **No lo ejecutes como administrador.** No lo necesita, y todo lo que abras heredaría esos permisos.
+- Las rutas de red (`\\servidor\carpeta`) no se consultan al iniciar y piden confirmación antes de abrirse.
+- La captura del fondo se queda en memoria y se borra al cerrar la rueda. El código de DeskMenu no envía datos a internet.
+
 ## Estructura
 
 ```
@@ -77,6 +84,7 @@ deskmenu/
   view.py           dibujo de la rueda y los paneles
   drawing.py        piezas básicas de dibujo
   editor.py         ventana Personalizar
+  dialogs.py        avisos y confirmaciones
   screen.py         fondo desenfocado
   stats.py          datos del equipo
   tray.py           icono junto al reloj
